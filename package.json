@@ -7,6 +7,7 @@
     "build": "CI=1 next build",
     "start": "next start",
     "lint": "next lint",
+    "typecheck": "tsc --noEmit",
     "clean-install": "rm -rf node_modules && npm cache verify && npm ci --ignore-scripts"
   },
   "dependencies": {

@@ -34,7 +34,7 @@ const navLinks = [
 ]
 
 const ownerNavLink = { href: '/list-property', label: 'List Your Property' }
-const LISTING_ALLOWED_ROLES = new Set(['LANDLORD', 'AGENT'])
+const LISTING_ALLOWED_ROLES = new Set(['LANDLORD', 'AGENCY', 'AGENT'])
 
 const signedInLinks = [
   { href: '/account', label: 'My Account', icon: UserCircle2 },

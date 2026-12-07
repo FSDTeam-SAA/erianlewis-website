@@ -92,7 +92,6 @@ const dashboardContent: Record<
       {
         label: 'Total Views',
         value: '---',
-        helper: 'Upgrade to Unlock',
         icon: Eye,
         iconClassName: 'text-[#98A2B3]',
       },
@@ -145,7 +144,6 @@ const dashboardContent: Record<
       {
         label: 'Client Views',
         value: '---',
-        helper: 'Upgrade to Unlock',
         icon: Eye,
         iconClassName: 'text-[#98A2B3]',
       },

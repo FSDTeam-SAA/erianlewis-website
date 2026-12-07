@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useState } from "react"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowLeft, CreditCard, Eye, EyeOff, Shield, Trash2 } from "lucide-react"
+import { ArrowLeft, Eye, EyeOff, Shield, Trash2 } from "lucide-react"
 import { signOut, useSession } from "next-auth/react"
 import { toast } from "sonner"
 
@@ -23,7 +23,6 @@ import ProfilePicture from "@/app/(tenant)/account/_components/profile-picture"
 import { USER_ME_QUERY_KEY } from "@/app/(tenant)/account/_components/profile-settings-card"
 import {
   ApiSuccessResponse,
-  SubscriptionPlan,
   UserProfileApiResponse,
 } from "@/app/(tenant)/account/_components/user-data-type"
 import { AccountGradientButton } from "@/app/(tenant)/account/_components/account-gradient-button"
@@ -37,53 +36,9 @@ const supportLinks = [
 const cardClassName =
   "rounded-[12px] border border-[#E5E7EB] bg-white shadow-[0_4px_12px_rgba(16,24,40,0.08)]"
 
-type PlansApiResponse = {
-  status: boolean
-  message: string
-  data: {
-    items: Array<SubscriptionPlan & { targetRoles?: string[]; status?: string }>
-  }
-}
-
-type SubscriptionPlanAction = "buy" | "upgrade" | "downgrade"
-
-const formatPlanName = (plan?: Partial<SubscriptionPlan> | null) => {
-  if (!plan) return "Free Plan"
-
-  const rawName = plan.title?.trim() || plan.name?.trim() || "Plan"
-  return rawName
-    .replace(/[_-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/\b\w/g, character => character.toUpperCase())
-}
-
-const formatPlanPrice = (plan?: Partial<SubscriptionPlan> | null) => {
-  if (!plan || !plan.price || plan.billingCycle === "free") {
-    return "Free"
-  }
-
-  return `$${plan.price}/${plan.billingCycle}`
-}
-
-const formatPlanLimit = (plan?: Partial<SubscriptionPlan> | null) => {
-  if (!plan) return "Up to 3 properties"
-  if (plan.maxProperties === null) return "Unlimited properties"
-  return `Up to ${plan.maxProperties} properties`
-}
-
-const formatDate = (date?: string | null) => {
-  if (!date) return null
-
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(date))
-}
-
 const getOwnerRoleLabel = (role?: string) => {
   if (role === "AGENT") return "agent"
+  if (role === "AGENCY") return "agency"
   return "landlord"
 }
 
@@ -117,30 +72,6 @@ export default function DashboardSettingsContent() {
 
   const profile = data?.data
   const signedInEmail = profile?.email || session?.user?.email || session?.user?.name || "your account"
-  const currentPlan =
-    profile?.subscription?.planId && typeof profile.subscription.planId === "object"
-      ? profile.subscription.planId
-      : null
-
-  const plansQuery = useQuery<PlansApiResponse>({
-    queryKey: ["dashboard-subscription-plans", profile?.role],
-    queryFn: async () => {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/plans?status=active&role=${profile?.role || "LANDLORD"}`,
-        {
-          cache: "no-store",
-        },
-      )
-
-      if (!response.ok) {
-        throw new Error("Failed to load plans")
-      }
-
-      return response.json()
-    },
-    enabled: Boolean(profile?.role && profile.role !== "USER"),
-  })
-
   const signOutAllMutation = useMutation({
     mutationFn: async () => {
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/auth/logout`, {
@@ -164,88 +95,6 @@ export default function DashboardSettingsContent() {
     },
     onError: error => {
       toast.error(error instanceof Error ? error.message : "Failed to sign out all devices")
-    },
-  })
-
-  const planChangeMutation = useMutation({
-    mutationFn: async ({
-      planId,
-      action,
-    }: {
-      planId: string
-      action: SubscriptionPlanAction
-    }) => {
-      if (!token) {
-        throw new Error("You need to sign in again to continue.")
-      }
-
-      const endpoint =
-        action === "buy"
-          ? `/subscription/buy/${planId}`
-          : `/subscription/${action}/${planId}`
-
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}${endpoint}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      )
-
-      const result = await response.json()
-
-      if (!response.ok || !result?.status) {
-        throw new Error(result?.message || "Failed to start checkout")
-      }
-
-      return result as ApiSuccessResponse<{ url?: string; effectiveDate?: string }>
-    },
-    onSuccess: async result => {
-      if (result.data?.url) {
-        window.location.href = result.data.url
-        return
-      }
-
-      toast.success(result.message || "Subscription updated.")
-      await invalidateProfile()
-    },
-    onError: error => {
-      toast.error(error instanceof Error ? error.message : "Failed to update subscription")
-    },
-  })
-
-  const cancelSubscriptionMutation = useMutation({
-    mutationFn: async () => {
-      if (!token) {
-        throw new Error("You need to sign in again to continue.")
-      }
-
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/subscription/cancel`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      )
-
-      const result: ApiSuccessResponse<{ effectiveDate?: string }> = await response.json()
-
-      if (!response.ok || !result?.status) {
-        throw new Error(result?.message || "Failed to cancel subscription")
-      }
-
-      return result
-    },
-    onSuccess: async result => {
-      toast.success(result.message || "Subscription cancellation scheduled.")
-      await invalidateProfile()
-    },
-    onError: error => {
-      toast.error(error instanceof Error ? error.message : "Failed to cancel subscription")
     },
   })
 
@@ -280,20 +129,6 @@ export default function DashboardSettingsContent() {
   const invalidateProfile = async () => {
     await queryClient.invalidateQueries({ queryKey: USER_ME_QUERY_KEY })
   }
-
-  const availablePlans = (plansQuery.data?.data?.items || []).slice().sort((first, second) => {
-    if (first.price !== second.price) {
-      return first.price - second.price
-    }
-
-    const firstLimit = first.maxProperties ?? Number.POSITIVE_INFINITY
-    const secondLimit = second.maxProperties ?? Number.POSITIVE_INFINITY
-    return firstLimit - secondLimit
-  })
-  const currentPlanPrice = currentPlan?.price ?? null
-  const pendingSubscriptionAction = profile?.pendingPlan?.action
-  const pendingEffectiveDate = formatDate(profile?.subscriptionExpireDate || profile?.subscription?.endDate)
-  const isSubscriptionBusy = planChangeMutation.isPending || cancelSubscriptionMutation.isPending
 
   if (isLoading) {
     return (
@@ -471,199 +306,6 @@ export default function DashboardSettingsContent() {
           </div>
         </section>
 
-        {profile?.role !== "USER" ? (
-          <section className="space-y-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <CreditCard className="size-5 text-black" />
-                <h2 className="text-xl font-bold leading-normal text-black">Subscription</h2>
-              </div>
-              <p className="text-sm font-normal leading-normal text-[#262626]">
-                Pick or upgrade a plan for your {getOwnerRoleLabel(profile?.role)} account.
-              </p>
-            </div>
-
-            <div className={`${cardClassName} p-4`}>
-              <div className="rounded-[12px] border border-[#E5E7EB] bg-white px-4 py-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#98A2B3]">
-                      Current plan
-                    </p>
-                    <h3 className="mt-2 text-xl font-bold text-[#111827]">
-                      {formatPlanName(currentPlan)}
-                    </h3>
-                    <p className="mt-2 text-sm text-[#667085]">
-                      {formatPlanLimit(currentPlan)}
-                    </p>
-                    {pendingSubscriptionAction ? (
-                      <p className="mt-2 inline-flex rounded-[8px] bg-[#FFF7ED] px-3 py-1 text-xs font-semibold text-[#C2410C]">
-                        {pendingSubscriptionAction === "cancel"
-                          ? "Cancellation scheduled"
-                          : "Downgrade scheduled"}
-                      </p>
-                    ) : null}
-                    {formatDate(profile?.subscription?.endDate) ? (
-                      <p className="mt-1 text-xs text-[#98A2B3]">
-                        Renews until {formatDate(profile?.subscription?.endDate)}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div className="space-y-3 text-left sm:text-right">
-                    <p className="text-xl font-bold text-[#F6855C]">
-                      {formatPlanPrice(currentPlan)}
-                    </p>
-                    {currentPlan && profile?.hasActiveSubscription ? (
-                      <button
-                        type="button"
-                        disabled={isSubscriptionBusy || pendingSubscriptionAction === "cancel"}
-                        onClick={() => cancelSubscriptionMutation.mutate()}
-                        className="inline-flex h-10 items-center justify-center rounded-[8px] border border-[#FECACA] bg-white px-4 text-sm font-semibold text-[#B42318] transition-colors hover:bg-[#FEF2F2] disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {cancelSubscriptionMutation.isPending
-                          ? "Cancelling..."
-                          : pendingSubscriptionAction === "cancel"
-                            ? "Cancel Scheduled"
-                            : "Cancel Subscription"}
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-
-              {pendingSubscriptionAction ? (
-                <div className="mt-4 rounded-[8px] border border-[#FED7AA] bg-[#FFF7ED] px-4 py-3">
-                  <p className="text-sm font-semibold text-[#9A3412]">
-                    {pendingSubscriptionAction === "cancel"
-                      ? "Your subscription will end at the current period."
-                      : "Your new plan will start at the current period end."}
-                  </p>
-                  {pendingEffectiveDate ? (
-                    <p className="mt-1 text-xs text-[#C2410C]">
-                      Effective date: {pendingEffectiveDate}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {plansQuery.isLoading ? (
-                <div className="mt-4 grid gap-4 lg:grid-cols-3">
-                  {Array.from({ length: 3 }).map((_, index) => (
-                    <Skeleton key={index} className="h-40 w-full rounded-[12px]" />
-                  ))}
-                </div>
-              ) : plansQuery.isError ? (
-                <div className="mt-4 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-5">
-                  <p className="text-sm font-medium text-[#B42318]">
-                    Subscription plans could not be loaded right now.
-                  </p>
-                </div>
-              ) : (
-                <div className="mt-4 grid gap-4 lg:grid-cols-3">
-                  {availablePlans.map(plan => {
-                    const isCurrentPlan =
-                      currentPlan?._id === plan._id ||
-                      currentPlan?.name === plan.name
-                    const action: SubscriptionPlanAction =
-                      !currentPlan || currentPlanPrice === null
-                        ? "buy"
-                        : plan.price > currentPlanPrice
-                          ? "upgrade"
-                          : "downgrade"
-                    const isSamePricePlan =
-                      !isCurrentPlan && currentPlanPrice !== null && plan.price === currentPlanPrice
-                    const isPendingDowngradeTarget =
-                      pendingSubscriptionAction === "downgrade" &&
-                      (profile?.pendingPlan?.planId === plan._id ||
-                        (typeof profile?.pendingPlan?.planId === "object" &&
-                          profile.pendingPlan.planId?._id === plan._id))
-                    const isPlanBusy =
-                      planChangeMutation.isPending &&
-                      planChangeMutation.variables?.planId === plan._id
-                    const buttonLabel = isCurrentPlan
-                      ? "Current Plan"
-                      : isPendingDowngradeTarget
-                        ? "Downgrade Scheduled"
-                        : isSamePricePlan
-                          ? "Same Price Plan"
-                          : action === "upgrade"
-                            ? "Upgrade Subscription"
-                            : action === "downgrade"
-                              ? "Downgrade Subscription"
-                              : "Buy Subscription"
-
-                    return (
-                      <div
-                        key={plan._id}
-                        className={`rounded-[12px] border p-4 transition-colors ${
-                          isCurrentPlan || isPendingDowngradeTarget
-                            ? "border-[#84D6A1] bg-[#F7FFF9]"
-                            : "border-[#E5E7EB] bg-white"
-                        }`}
-                      >
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#98A2B3]">
-                          {isCurrentPlan ? "Current Plan" : "Available Plan"}
-                        </p>
-                        <h3 className="mt-3 text-[26px] font-semibold leading-tight text-[#202124]">
-                          {formatPlanName(plan)}
-                        </h3>
-                        <p className="mt-2 text-[28px] font-semibold leading-none text-[#F6855C]">
-                          {formatPlanPrice(plan)}
-                        </p>
-                        <p className="mt-3 text-sm text-[#4B5563]">
-                          {formatPlanLimit(plan)}
-                        </p>
-
-                        <button
-                          type="button"
-                          disabled={
-                            isCurrentPlan ||
-                            isSamePricePlan ||
-                            isPendingDowngradeTarget ||
-                            isSubscriptionBusy
-                          }
-                          onClick={() => planChangeMutation.mutate({ planId: plan._id, action })}
-                          className={`mt-5 inline-flex h-10 w-full items-center justify-center rounded-[8px] px-4 text-sm font-semibold transition-colors ${
-                            isCurrentPlan || isSamePricePlan || isPendingDowngradeTarget
-                              ? "border border-[#D9DBE3] bg-white text-[#98A2B3]"
-                              : "text-white"
-                          }`}
-                          style={
-                            isCurrentPlan || isSamePricePlan || isPendingDowngradeTarget
-                              ? undefined
-                              : {
-                                  background:
-                                    "linear-gradient(90.99deg, #8BCCE6 2.49%, #F6855C 99.73%)",
-                                }
-                          }
-                        >
-                          {isPlanBusy ? "Working..." : buttonLabel}
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-
-              {profile?.stripeCheckoutUrl ? (
-                <div className="mt-4 rounded-[8px] border border-[#E5E7EB] bg-[#FAFBFC] px-4 py-4">
-                  <p className="text-sm font-semibold text-[#111827]">Complete Payment</p>
-                  <p className="mt-1 text-xs text-[#667085]">
-                    Finish checkout to activate your scheduled plan.
-                  </p>
-                  <a
-                    href={profile.stripeCheckoutUrl}
-                    className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-[#171717] text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                  >
-                    <CreditCard className="size-4" />
-                    Pay with Stripe
-                  </a>
-                </div>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
 
         <section className="space-y-4">
           <div className="space-y-1">

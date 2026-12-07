@@ -20,7 +20,7 @@ export const siteConfig = {
     "property marketplace",
     "buy property with Alora",
     "rent property with Alora",
-    "landlord property listings",
+    "agency and agent property listings",
   ],
 }
 

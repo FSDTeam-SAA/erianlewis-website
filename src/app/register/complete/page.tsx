@@ -23,7 +23,7 @@ export default function RegisterCompletePage({ searchParams }: RegisterCompleteP
                 </div>
                 <main className="flex flex-1 flex-col items-center justify-center px-4 py-10 md:px-6 md:py-16">
                     <div className="mb-4 w-full max-w-[760px] text-center text-sm text-[#5f6368]">
-                        Google sign-up successful. Complete the remaining onboarding steps to finish your account setup.
+                        Google sign-up successful. Confirm below to finish creating your Alora account.
                     </div>
                     <OnboardingScreen googleTempToken={searchParams?.tempToken} />
                 </main>
