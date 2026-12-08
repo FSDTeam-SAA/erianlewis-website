@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 
 export interface ListingFiltersState {
+    /** Agency or agent profile slug (an agency also matches its agents' listings). */
+    owner: string;
     type: string;
     island: string;
     minPrice: string;
@@ -19,6 +21,12 @@ interface FilterOption {
     name: string;
 }
 
+interface OwnerFilterOption {
+    slug: string;
+    name: string;
+    role: "AGENCY" | "AGENT";
+}
+
 interface FilterPanelProps {
     isOpen: boolean;
     onClose: () => void;
@@ -26,6 +34,7 @@ interface FilterPanelProps {
     filters: ListingFiltersState;
     categories: FilterOption[];
     islands: FilterOption[];
+    owners?: OwnerFilterOption[];
     amenities: string[];
     selectedCurrency?: string;
     loading?: boolean;
@@ -43,6 +52,7 @@ export function FilterPanel({
     filters,
     categories,
     islands,
+    owners = [],
     amenities,
     selectedCurrency = "USD",
     loading = false,
@@ -117,6 +127,37 @@ export function FilterPanel({
                             ))}
                         </select>
                     </div>
+
+                    {/* Agency or agent */}
+                    {owners.length || draft.owner ? (
+                        <div>
+                            <label htmlFor="filter-owner" className="mb-3 block text-sm font-semibold text-gray-900">Agency or agent</label>
+                            <select
+                                id="filter-owner"
+                                value={draft.owner}
+                                onChange={(event) => setDraft((prev) => ({ ...prev, owner: event.target.value }))}
+                                className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-medium text-gray-800 outline-none transition-all focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
+                            >
+                                <option value="">All agencies and agents</option>
+                                {draft.owner && !owners.some((owner) => owner.slug === draft.owner) ? (
+                                    <option value={draft.owner}>{draft.owner}</option>
+                                ) : null}
+                                {(["AGENCY", "AGENT"] as const).map((role) => {
+                                    const group = owners.filter((owner) => owner.role === role);
+                                    return group.length ? (
+                                        <optgroup key={role} label={role === "AGENCY" ? "Agencies" : "Agents"}>
+                                            {group.map((owner) => (
+                                                <option key={owner.slug} value={owner.slug}>
+                                                    {owner.name}
+                                                </option>
+                                            ))}
+                                        </optgroup>
+                                    ) : null;
+                                })}
+                            </select>
+                            <p className="mt-2 text-xs text-gray-500">An agency includes the listings of its agents.</p>
+                        </div>
+                    ) : null}
 
                     {/* Property Type */}
                     <div>

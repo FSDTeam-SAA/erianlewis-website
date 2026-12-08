@@ -46,6 +46,7 @@ export type RentalPropertyResponse = {
       lat?: number | null
       lng?: number | null
     }
+    hideExactLocation?: boolean
     propertyDetails?: {
       bedrooms?: number
       bathrooms?: number

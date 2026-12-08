@@ -12,8 +12,6 @@ import { Loader2 } from "lucide-react";
 interface PendingVerificationContext {
     email: string;
     password?: string;
-    requiresPayment?: boolean;
-    stripeUrl?: string | null;
 }
 
 const getPostAuthPath = (role?: string) => (role === "USER" ? "/account" : "/dashboard");
@@ -62,12 +60,6 @@ export default function VerifyOtpPage() {
 
             if (mode === "reset") {
                 router.push(`/reset-password?email=${encodeURIComponent(email)}`);
-                return;
-            }
-
-            if (verificationContext?.requiresPayment && verificationContext?.stripeUrl) {
-                window.sessionStorage.removeItem(`pending-verification:${email}`);
-                window.location.href = verificationContext.stripeUrl;
                 return;
             }
 
@@ -174,8 +166,6 @@ export default function VerifyOtpPage() {
                             <Loader2 className="h-4 w-4 animate-spin" />
                         ) : mode === "reset" ? (
                             "Verify code"
-                        ) : verificationContext?.requiresPayment ? (
-                            "Verify & continue to payment"
                         ) : (
                             "Verify & go home"
                         )}
@@ -196,9 +186,7 @@ export default function VerifyOtpPage() {
                     <p className="mt-4 text-xs text-[#8a93a3]">
                         {mode === "reset"
                             ? "After verification, you can set a new password."
-                            : verificationContext?.requiresPayment
-                                ? "After verification, you'll continue to Stripe checkout."
-                                : "After verification, you'll go straight to your dashboard."}
+                            : "After verification, you'll be signed in to your account."}
                     </p>
                 </div>
             </div>

@@ -122,7 +122,7 @@ export function BrowseByCategory() {
                   <StatCard
                     title="Registered User"
                     value={formatStatValue(data?.totalUsers)}
-                    subtitle="Tenants + Landlords + Agents"
+                    subtitle="Renters, buyers & property owners"
                     icon={Users}
                     gradient="linear-gradient(102.89deg, #FF7D51 0%, #FF6C69 100%)"
                   />

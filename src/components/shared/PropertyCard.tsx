@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BedDouble, MapPin, Star, Video, Bath, Ruler } from "lucide-react";
+import { BadgeCheck, BedDouble, MapPin, Star, Video, Bath, Ruler } from "lucide-react";
 import { formatConvertedPrice } from "@/lib/currency";
 import { useCurrencyPreference } from "@/lib/hooks/useCurrencyPreference";
 
@@ -26,11 +26,13 @@ export interface PropertyCardProps {
     rawPrice?: number;
     basePrice?: number;
     baseCurrency?: string;
+    /** Agency or agent that lists the property (landlords are not shown on cards). */
+    owner?: { name: string; role: string; badge?: string } | null;
     onScheduleViewing?: (propertyId: string) => void;
 }
 
 export function PropertyCard({
-    id, image, title, location, parking, rating, reviewCount, amenities, price, currency, isVideo, beds, baths, areaSqft, listingType, basePrice, baseCurrency, onScheduleViewing
+    id, image, title, location, parking, rating, reviewCount, amenities, price, currency, isVideo, beds, baths, areaSqft, listingType, basePrice, baseCurrency, owner, onScheduleViewing
 }: PropertyCardProps) {
     const pathname = usePathname();
     const { selectedCurrency, rates } = useCurrencyPreference();
@@ -79,6 +81,19 @@ export function PropertyCard({
                     <MapPin size={14} className="shrink-0 text-[#9ca3af]" />
                     <span className="line-clamp-1">{location}</span>
                 </div>
+
+                {owner ? (
+                    <div className="mb-2.5 flex min-w-0 items-center gap-1.5 text-xs text-[#6b7280]">
+                        <BadgeCheck size={14} className="shrink-0 text-[#4E8BE3]" />
+                        <span className="shrink-0">{owner.role === "AGENCY" ? "Agency" : "Agent"}:</span>
+                        <span className="truncate font-medium text-[#202124]">{owner.name}</span>
+                        {owner.badge ? (
+                            <span className="shrink-0 rounded-full bg-[#eef6fb] px-2 py-0.5 text-[10px] font-semibold text-[#2f6f9f]">
+                                {owner.badge}
+                            </span>
+                        ) : null}
+                    </div>
+                ) : null}
 
                 <p className="mb-3.5 text-xs text-[#6b7280]">
                     Parking: <span className="font-medium text-[#202124]">{parking}</span>

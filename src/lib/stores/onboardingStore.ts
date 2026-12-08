@@ -22,8 +22,6 @@ export interface OnboardingStep {
         subtitle: string;
         body: string;
         fields: OnboardingField[];
-        roles?: { key: string; label: string; description: string }[];
-        entityOptions?: { key: string; label: string; description: string; features: string[] }[];
     };
 }
 
@@ -43,13 +41,6 @@ interface OnboardingStore {
         phone?: string;
         password?: string;
         confirmPassword?: string;
-        role?: 'USER' | 'LANDLORD' | 'AGENT';
-        entityType?: 'individual' | 'business';
-        businessName?: string;
-        aboutBusiness?: string;
-        operatingLocations?: string[];
-        numberOfProperties?: number;
-        planId?: string;
     };
 
     // Actions

@@ -51,7 +51,7 @@ const privacyContent = [
         id: 6,
         title: '6. Payments',
         paragraphs: [
-            'Payments are processed by Stripe. Alora does not store payment card data.'
+            'Alora does not process payments on the platform and does not store payment card data.'
         ]
     },
     {

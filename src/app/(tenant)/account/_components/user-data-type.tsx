@@ -23,10 +23,6 @@ export interface UserProfile {
 //   individual: any | null;
 //   business: any | null;
   accountStatus: "active" | "inactive" | string
-  stripeSessionId: string | null
-  stripeCheckoutUrl: string | null
-  hasActiveSubscription: boolean
-  subscriptionExpireDate: string | null
   bio: string
   profileImage: string
   multiProfileImage: string[]
@@ -37,32 +33,8 @@ export interface UserProfile {
   createdAt: string
   updatedAt: string
 
-  subscription: Subscription
-  pendingPlan: PendingSubscriptionPlan
   searchUsage: SearchUsage
   address: Address
-}
-
-export interface Subscription {
-  planId: string | SubscriptionPlan | null
-  startDate: string | null
-  endDate: string | null
-}
-
-export interface SubscriptionPlan {
-  _id: string
-  name: string
-  title?: string
-  price: number
-  billingCycle: string
-  maxProperties: number | null
-  displayFeatures?: string[]
-}
-
-export interface PendingSubscriptionPlan {
-  action: "downgrade" | "cancel" | null
-  planId: string | SubscriptionPlan | null
-  createdAt: string | null
 }
 
 export interface SearchUsage {

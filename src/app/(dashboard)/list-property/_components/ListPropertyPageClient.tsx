@@ -274,7 +274,7 @@ export default function ListPropertyPageClient() {
       monthlyRent: property.basicInformation?.monthlyRent?.toString() || '',
       preferredCurrency:
         property.basicInformation?.preferredCurrency || DEFAULT_CURRENCY,
-      hideExactLocation: false,
+      hideExactLocation: Boolean(property.hideExactLocation),
       streetAddress: property.address?.streetNumber || '',
       cityTown: property.address?.cityTown || '',
       island: islandValue,
@@ -638,8 +638,10 @@ export default function ListPropertyPageClient() {
       )
       payload.append('status', submitStatus)
       payload.append('listingType', currentListingType)
+      payload.append('hideExactLocation', String(form.hideExactLocation))
 
-      if (isEditMode && existingPhotoUrls.length) {
+      // Always send the photos to keep when editing: an empty list means every old photo was removed.
+      if (isEditMode) {
         payload.append('retainedPhotoUrls', JSON.stringify(existingPhotoUrls))
       }
 
@@ -1061,8 +1063,8 @@ export default function ListPropertyPageClient() {
                   Hide exact location until a viewing is confirmed
                 </p>
                 <p className="mt-1 text-xs text-[#667085]">
-                  When enabled, the listing page shows a blurred map with
-                  &quot;Book an appointment to reveal&quot;.
+                  Visitors see only the town, island and an area of about
+                  1 km on the map, not the street address or exact pin.
                 </p>
               </div>
             </label>

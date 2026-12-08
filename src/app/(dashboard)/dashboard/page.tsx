@@ -92,7 +92,6 @@ const dashboardContent: Record<
       {
         label: 'Total Views',
         value: '---',
-        helper: 'Upgrade to Unlock',
         icon: Eye,
         iconClassName: 'text-[#98A2B3]',
       },
@@ -145,7 +144,6 @@ const dashboardContent: Record<
       {
         label: 'Client Views',
         value: '---',
-        helper: 'Upgrade to Unlock',
         icon: Eye,
         iconClassName: 'text-[#98A2B3]',
       },
@@ -257,7 +255,8 @@ export default function DashboardPage() {
 
       return result
     },
-    enabled: Boolean(token) && status === 'authenticated',
+    // Renters are sent to /account (above); do not call the owner-only API for them.
+    enabled: Boolean(token) && status === 'authenticated' && session?.user?.role !== 'USER',
   })
 
   const stats = statsQuery.data?.data

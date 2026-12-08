@@ -5,7 +5,7 @@ import { createMetadata } from "@/lib/seo"
 export const metadata: Metadata = createMetadata({
   title: "Terms of Service",
   description:
-    "Read the Alora Terms of Service for platform access, listings, inquiries, and subscriptions.",
+    "Read the Alora Terms of Service for platform access, listings, and inquiries.",
   path: "/support/terms",
 })
 
@@ -46,8 +46,8 @@ const termsContent = [
         title: '5. User Accounts',
         paragraphs: [
             'Users may access Alora as guests or by creating an account.',
-            'Account types include tenants, buyers, landlords, and agents. Landlord accounts may be designated as individual or business accounts. Business designation is used solely for platform analytics and operational features and does not constitute verification or endorsement.',
-            'Account creation requires email verification. Only verified landlord or agent accounts may post listings.',
+            'Account types include tenants, buyers, landlords, agencies, and agents. Landlord accounts may be designated as individual or business accounts. Business designation is used solely for platform analytics and operational features and does not constitute verification or endorsement.',
+            'Tenant and buyer accounts require email verification. Landlord, agency, and agent profiles are set up by the Alora team, and only those profiles may have listings.',
             'You are responsible for maintaining the accuracy and security of your account credentials.'
         ]
     },
@@ -70,10 +70,9 @@ const termsContent = [
     },
     {
         id: 8,
-        title: '8. Subscriptions and Payments',
+        title: '8. Payments',
         paragraphs: [
-            'Alora offers paid subscription plans for platform access and features.',
-            'All payments are processed through Stripe. Subscription fees are recurring unless otherwise stated.',
+            'Alora does not process payments on the platform.',
             'Alora does not collect rent, deposits, purchase funds, or transaction payments.'
         ]
     },

@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/buy", "/buy/", "/rentals", "/rentals/", "/support/"],
+        allow: ["/", "/buy", "/buy/", "/rentals", "/rentals/", "/agencies", "/agencies/", "/agents", "/agents/", "/support/"],
         disallow: [
           "/account",
           "/dashboard",
@@ -19,10 +19,7 @@ export default function robots(): MetadataRoute.Robots {
           "/reset-password",
           "/verify-otp",
           "/onboarding",
-          "/register/cancelled",
-          "/register/success",
-          "/subscription-cancel",
-          "/subscription-success",
+          "/register/",
           "/api/",
         ],
       },

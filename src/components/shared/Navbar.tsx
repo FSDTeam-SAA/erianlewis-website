@@ -31,10 +31,12 @@ import {
 const navLinks = [
   { href: '/rentals', label: 'Rentals' },
   { href: '/buy', label: 'Buy' },
+  { href: '/agencies', label: 'Agencies' },
+  { href: '/agents', label: 'Agents' },
 ]
 
 const ownerNavLink = { href: '/list-property', label: 'List Your Property' }
-const LISTING_ALLOWED_ROLES = new Set(['LANDLORD', 'AGENT'])
+const LISTING_ALLOWED_ROLES = new Set(['LANDLORD', 'AGENCY', 'AGENT'])
 
 const signedInLinks = [
   { href: '/account', label: 'My Account', icon: UserCircle2 },

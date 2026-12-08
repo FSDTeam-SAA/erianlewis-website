@@ -12,7 +12,7 @@ const STATS = [
     {
         title: "Registered User",
         value: "26",
-        subtitle: "Tenants + Landlords + Agents",
+        subtitle: "Renters, buyers & property owners",
         icon: Users,
         gradient: "linear-gradient(135deg, #F6A27E 0%, #F6855C 100%)",
     },
