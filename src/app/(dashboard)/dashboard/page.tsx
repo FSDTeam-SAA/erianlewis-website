@@ -255,7 +255,8 @@ export default function DashboardPage() {
 
       return result
     },
-    enabled: Boolean(token) && status === 'authenticated',
+    // Renters are sent to /account (above); do not call the owner-only API for them.
+    enabled: Boolean(token) && status === 'authenticated' && session?.user?.role !== 'USER',
   })
 
   const stats = statsQuery.data?.data
