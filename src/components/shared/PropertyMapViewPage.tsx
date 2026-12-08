@@ -23,7 +23,8 @@ import { Navbar } from "@/components/shared/Navbar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DEFAULT_CURRENCY, formatConvertedPrice, normalizeCurrencyCode } from "@/lib/currency";
 import { useCurrencyPreference } from "@/lib/hooks/useCurrencyPreference";
-import { loadGoogleMapsApi, type GoogleMapsApi } from "@/lib/googleMaps";
+import type { Map as LeafletMap, Marker as LeafletMarker } from "leaflet";
+import "leaflet/dist/leaflet.css";
 
 type ListingType = "rent" | "buy";
 
@@ -42,6 +43,8 @@ interface MapPinApiItem {
     address?: string;
     lat?: number | null;
     lng?: number | null;
+    /** true when the owner hid the exact location (the point is rounded to about 1 km). */
+    approximate?: boolean;
     coordinates?: {
       lat?: number | null;
       lng?: number | null;
@@ -64,6 +67,7 @@ interface MapPinsResponse {
 
 interface MapProperty {
   id: string;
+  approximate: boolean;
   title: string;
   image: string;
   location: string;
@@ -104,10 +108,11 @@ const getMapRoute = (listingType: ListingType) =>
 const getDetailsRoute = (listingType: ListingType, id: string) =>
   listingType === "buy" ? `/buy/${id}` : `/rentals/${id}`;
 
-const SELECTED_PROPERTY_ZOOM = 19;
+const SELECTED_PROPERTY_ZOOM = 16;
+const APPROXIMATE_ZOOM = 13;
 const DEFAULT_MAP_CENTER = { lat: 25.0343, lng: -77.3963 };
 
-const createMarkerIcon = (isSelected: boolean) => {
+const createMarkerSvg = (isSelected: boolean) => {
   const width = isSelected ? 36 : 24;
   const height = isSelected ? 48 : 32;
   const badge = isSelected
@@ -124,17 +129,7 @@ const createMarkerIcon = (isSelected: boolean) => {
         <circle cx="12" cy="12" r="8" stroke="white" stroke-width="2"/>
       </svg>`;
 
-  return {
-    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
-    scaledSize:
-      typeof window !== "undefined" && window.google?.maps
-        ? new window.google.maps.Size(width, height)
-        : undefined,
-    anchor:
-      typeof window !== "undefined" && window.google?.maps
-        ? new window.google.maps.Point(width / 2, isSelected ? height - 2 : height / 2)
-        : undefined,
-  };
+  return { svg, width, height, anchorY: isSelected ? height - 2 : height / 2 };
 };
 
 const normalizeProperty = (
@@ -149,6 +144,7 @@ const normalizeProperty = (
 
   return {
     id: property._id,
+    approximate: Boolean(property.location?.approximate),
     title: property.title || "Untitled property",
     image: property.thumbnail || "/main-hero-banner.jpg",
     location:
@@ -184,8 +180,8 @@ export function PropertyMapViewPage({
   const [visiblePropertyCount, setVisiblePropertyCount] = useState(0);
   const { selectedCurrency, rates } = useCurrencyPreference();
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<InstanceType<GoogleMapsApi["maps"]["Map"]> | null>(null);
-  const markersRef = useRef<Array<InstanceType<GoogleMapsApi["maps"]["Marker"]>>>([]);
+  const mapRef = useRef<LeafletMap | null>(null);
+  const markersRef = useRef<LeafletMarker[]>([]);
   const listenersRef = useRef<Array<{ remove: () => void }>>([]);
   const mapPinsQueryString = useMemo(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -263,6 +259,12 @@ export function PropertyMapViewPage({
     mappedProperties.find(property => property.id === selectedPropertyId) ||
     mappedProperties[0];
 
+  // Zoom in on a pin only when one was chosen (?focus=...); otherwise show every pin.
+  const focusIdFromQuery = searchParams.get("focus");
+  const zoomToSelected = Boolean(
+    selectedProperty && focusIdFromQuery && selectedProperty.id === focusIdFromQuery,
+  );
+
   const selectedGoogleMapsLink = useMemo(() => {
     if (selectedProperty?.lat != null && selectedProperty?.lng != null) {
       return `https://www.google.com/maps/search/?api=1&query=${selectedProperty.lat},${selectedProperty.lng}`;
@@ -288,75 +290,69 @@ export function PropertyMapViewPage({
 
     let cancelled = false;
 
-    loadGoogleMapsApi()
-      .then(googleInstance => {
+    import("leaflet")
+      .then(L => {
         if (cancelled || !mapContainerRef.current) {
           return;
         }
 
         setMapError(null);
 
-        const fallbackCenter = {
-          lat: selectedProperty?.lat ?? mappedProperties[0]?.lat ?? DEFAULT_MAP_CENTER.lat,
-          lng: selectedProperty?.lng ?? mappedProperties[0]?.lng ?? DEFAULT_MAP_CENTER.lng,
-        };
+        const fallbackCenter: [number, number] = [
+          selectedProperty?.lat ?? mappedProperties[0]?.lat ?? DEFAULT_MAP_CENTER.lat,
+          selectedProperty?.lng ?? mappedProperties[0]?.lng ?? DEFAULT_MAP_CENTER.lng,
+        ];
 
         if (!mapRef.current) {
-          mapRef.current = new googleInstance.maps.Map(mapContainerRef.current, {
+          mapRef.current = L.map(mapContainerRef.current, {
             center: fallbackCenter,
-            zoom: selectedProperty ? SELECTED_PROPERTY_ZOOM : mappedProperties.length === 1 ? 17 : 13,
-            mapTypeId: "roadmap",
-            mapTypeControl: false,
-            streetViewControl: false,
-            fullscreenControl: false,
-            clickableIcons: true,
-            gestureHandling: "greedy",
+            zoom: 13,
             zoomControl: true,
+            scrollWheelZoom: true,
           });
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            maxZoom: 19,
+          }).addTo(mapRef.current);
         }
 
-        googleInstance.maps.event.trigger(mapRef.current, "resize");
-        mapRef.current.setCenter(fallbackCenter);
+        const map = mapRef.current;
+        map.invalidateSize();
 
         listenersRef.current.forEach(listener => listener.remove());
         listenersRef.current = [];
 
-        if (selectedProperty?.lat != null && selectedProperty?.lng != null) {
-          mapRef.current.panTo({
-            lat: selectedProperty.lat,
-            lng: selectedProperty.lng,
-          });
-          mapRef.current.setZoom(SELECTED_PROPERTY_ZOOM);
+        if (zoomToSelected && selectedProperty?.lat != null && selectedProperty?.lng != null) {
+          map.setView(
+            [selectedProperty.lat, selectedProperty.lng],
+            selectedProperty.approximate ? APPROXIMATE_ZOOM : SELECTED_PROPERTY_ZOOM,
+          );
         } else if (mappedProperties.length > 1) {
-          const bounds = new googleInstance.maps.LatLngBounds();
-          mappedProperties.forEach(property => {
-            bounds.extend({
-              lat: property.lat as number,
-              lng: property.lng as number,
-            });
-          });
-          mapRef.current.fitBounds(bounds, 120);
+          map.fitBounds(
+            L.latLngBounds(mappedProperties.map(property => [property.lat as number, property.lng as number] as [number, number])),
+            { padding: [60, 60] },
+          );
         } else {
-          mapRef.current.setCenter(fallbackCenter);
-          mapRef.current.setZoom(17);
+          map.setView(fallbackCenter, 15);
         }
 
-        markersRef.current.forEach(marker => marker.setMap(null));
+        markersRef.current.forEach(marker => marker.remove());
         markersRef.current = mappedProperties.map(property => {
           const isSelected = property.id === selectedProperty?.id;
+          const { svg, width, height, anchorY } = createMarkerSvg(isSelected);
 
-          const marker = new googleInstance.maps.Marker({
-            map: mapRef.current,
-            position: {
-              lat: property.lat as number,
-              lng: property.lng as number,
-            },
+          const marker = L.marker([property.lat as number, property.lng as number], {
             title: property.title,
-            zIndex: isSelected ? 999 : 1,
-            icon: createMarkerIcon(isSelected),
-          });
+            zIndexOffset: isSelected ? 1000 : 0,
+            icon: L.divIcon({
+              html: svg,
+              className: "",
+              iconSize: [width, height],
+              iconAnchor: [width / 2, anchorY],
+            }),
+          }).addTo(map);
 
-          marker.addListener("click", () => {
+          marker.on("click", () => {
             handleFocusProperty(property.id);
           });
 
@@ -371,29 +367,26 @@ export function PropertyMapViewPage({
             return;
           }
 
-          const totalVisible = mappedProperties.filter(property =>
-            bounds.contains({
-              lat: property.lat as number,
-              lng: property.lng as number,
-            }),
-          ).length;
-
-          setVisiblePropertyCount(totalVisible);
+          setVisiblePropertyCount(
+            mappedProperties.filter(property =>
+              bounds.contains([property.lat as number, property.lng as number]),
+            ).length,
+          );
         };
 
         updateVisibleCount();
 
-        listenersRef.current.push(
-          googleInstance.maps.event.addListener(mapRef.current, "idle", () => {
-            if (autoUpdateOnMove) {
-              updateVisibleCount();
-            }
-          }),
-        );
+        const onMoveEnd = () => {
+          if (autoUpdateOnMove) {
+            updateVisibleCount();
+          }
+        };
+        map.on("moveend", onMoveEnd);
+        listenersRef.current.push({ remove: () => map.off("moveend", onMoveEnd) });
       })
       .catch(error => {
         if (!cancelled) {
-          setMapError(error instanceof Error ? error.message : "Could not load Google Maps.");
+          setMapError(error instanceof Error ? error.message : "Could not load the map.");
         }
       });
 
@@ -402,7 +395,14 @@ export function PropertyMapViewPage({
       listenersRef.current.forEach(listener => listener.remove());
       listenersRef.current = [];
     };
-  }, [autoUpdateOnMove, handleFocusProperty, mappedProperties, selectedProperty]);
+  }, [autoUpdateOnMove, handleFocusProperty, mappedProperties, selectedProperty, zoomToSelected]);
+
+  // Remove the map when the page unmounts.
+  useEffect(() => () => {
+    mapRef.current?.remove();
+    mapRef.current = null;
+    markersRef.current = [];
+  }, []);
 
   return (
     <main className="min-h-screen bg-[#f3f6fb]">
@@ -504,21 +504,16 @@ export function PropertyMapViewPage({
             <>
               <section className="overflow-hidden rounded-[34px] border border-[#dce6ee] bg-white shadow-[0_24px_70px_rgba(15,23,42,0.10)]">
                 <div className="relative min-h-[74vh] overflow-hidden bg-[#eef6f8] lg:min-h-[78vh]">
-                  <div ref={mapContainerRef} className="absolute inset-0 h-full w-full" />
+                  <div ref={mapContainerRef} className="absolute inset-0 z-0 h-full w-full" />
 
                   {mapError ? (
                     <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 p-6 backdrop-blur-sm">
                       <div className="max-w-md rounded-[24px] border border-[#f3c7ba] bg-white px-6 py-7 text-center shadow-lg">
                         <TriangleAlert className="mx-auto mb-4 h-10 w-10 text-[#f6855c]" />
                         <h3 className="text-lg font-semibold text-[#111827]">
-                          Google Map couldn&apos;t load
+                          The map couldn&apos;t load
                         </h3>
                         <p className="mt-2 text-sm text-[#667085]">{mapError}</p>
-                        {!process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ? (
-                          <p className="mt-2 text-xs text-[#98A2B3]">
-                            Add `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_key_here` to `.env`, then restart the app.
-                          </p>
-                        ) : null}
                       </div>
                     </div>
                   ) : null}

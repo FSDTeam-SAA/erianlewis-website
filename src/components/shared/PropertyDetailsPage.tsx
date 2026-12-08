@@ -473,20 +473,17 @@ export function PropertyDetailsPage({ listingType }: PropertyDetailsPageProps) {
     },
   ]
 
-  const googleMapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
   const isApproximateLocation = Boolean(property?.location?.approximate)
   const hasCoords =
     !isApproximateLocation &&
     property?.location?.lat != null && property?.location?.lng != null
   const areaZoom = isApproximateLocation ? 13 : 17
 
-  const googleMapEmbed = googleMapsApiKey
-    ? hasCoords
-      ? `https://www.google.com/maps/embed/v1/place?key=${googleMapsApiKey}&q=${property.location!.lat},${property.location!.lng}&zoom=19&maptype=roadmap`
-      : `https://www.google.com/maps/embed/v1/place?key=${googleMapsApiKey}&q=${encodeURIComponent(locationLabel || 'Bahamas')}&zoom=${areaZoom}&maptype=roadmap`
-    : hasCoords
-      ? `https://www.google.com/maps?q=${property.location!.lat},${property.location!.lng}&z=19&t=m&output=embed`
-      : `https://www.google.com/maps?q=${encodeURIComponent(locationLabel || 'Bahamas')}&z=${areaZoom}&t=m&output=embed`
+  // Keyless Google embed: works on every domain. The keyed Embed API failed wherever the
+  // API key's allowed websites did not include the current domain (e.g. localhost, previews).
+  const googleMapEmbed = hasCoords
+    ? `https://maps.google.com/maps?q=${property.location!.lat},${property.location!.lng}&z=18&t=m&output=embed`
+    : `https://maps.google.com/maps?q=${encodeURIComponent(locationLabel || 'Bahamas')}&z=${areaZoom}&t=m&output=embed`
 
   const googleMapsLink =
     hasCoords && property?.location?.lat != null && property?.location?.lng != null
