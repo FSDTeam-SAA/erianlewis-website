@@ -45,6 +45,18 @@ export function Footer() {
             >
               Buy
             </Link>
+            <Link
+              href="/agencies"
+              className="text-gray-400 hover:text-white transition-colors text-sm"
+            >
+              Agencies
+            </Link>
+            <Link
+              href="/agents"
+              className="text-gray-400 hover:text-white transition-colors text-sm"
+            >
+              Agents
+            </Link>
           </div>
         </div>
 

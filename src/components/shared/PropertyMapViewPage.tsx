@@ -710,11 +710,12 @@ export function PropertyMapViewPage({
                     const isSelected = property.id === selectedProperty?.id;
 
                     return (
-                      <button
+                      // A div, not a button: the card holds its own "View details" / "Focus pin" buttons
+                      // (a button inside a button is invalid HTML and broke hydration).
+                      <div
                         key={property.id}
-                        type="button"
                         onClick={() => handleFocusProperty(property.id)}
-                        className={`overflow-hidden rounded-[24px] border bg-white text-left shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg ${
+                        className={`cursor-pointer overflow-hidden rounded-[24px] border bg-white text-left shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg ${
                           isSelected
                             ? "border-[#f2b7c5] ring-2 ring-[#ef1d4f]/10"
                             : "border-[#e7eaef]"
@@ -804,7 +805,7 @@ export function PropertyMapViewPage({
                             </button>
                           </div>
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>

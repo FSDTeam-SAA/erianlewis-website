@@ -22,6 +22,8 @@ import { ContactLandlordForm } from '@/components/shared/ContactLandlordForm'
 import { ScheduleViewingModal } from '@/components/shared/ScheduleViewingModal'
 import { ReviewSection } from '@/components/shared/ReviewSection'
 import { AmenityTag } from '@/components/shared/AmenityTag'
+import { ListedByCard } from '@/components/shared/ListedByCard'
+import type { ListingOwner } from '@/lib/publicProfiles'
 import {
   formatConvertedPrice,
   getCurrencyLabel,
@@ -60,7 +62,10 @@ interface PropertyDetailsResponse {
     address?: string
     lat?: number | null
     lng?: number | null
+    /** true when the owner hid the exact location: lat/lng are rounded to about 1 km. */
+    approximate?: boolean
   }
+  owner?: ListingOwner | null
   propertyDetails?: {
     bedrooms?: number
     bathrooms?: number
@@ -469,19 +474,22 @@ export function PropertyDetailsPage({ listingType }: PropertyDetailsPageProps) {
   ]
 
   const googleMapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+  const isApproximateLocation = Boolean(property?.location?.approximate)
   const hasCoords =
+    !isApproximateLocation &&
     property?.location?.lat != null && property?.location?.lng != null
+  const areaZoom = isApproximateLocation ? 13 : 17
 
   const googleMapEmbed = googleMapsApiKey
     ? hasCoords
       ? `https://www.google.com/maps/embed/v1/place?key=${googleMapsApiKey}&q=${property.location!.lat},${property.location!.lng}&zoom=19&maptype=roadmap`
-      : `https://www.google.com/maps/embed/v1/place?key=${googleMapsApiKey}&q=${encodeURIComponent(locationLabel || 'Bahamas')}&zoom=17&maptype=roadmap`
+      : `https://www.google.com/maps/embed/v1/place?key=${googleMapsApiKey}&q=${encodeURIComponent(locationLabel || 'Bahamas')}&zoom=${areaZoom}&maptype=roadmap`
     : hasCoords
       ? `https://www.google.com/maps?q=${property.location!.lat},${property.location!.lng}&z=19&t=m&output=embed`
-      : `https://www.google.com/maps?q=${encodeURIComponent(locationLabel || 'Bahamas')}&z=17&t=m&output=embed`
+      : `https://www.google.com/maps?q=${encodeURIComponent(locationLabel || 'Bahamas')}&z=${areaZoom}&t=m&output=embed`
 
   const googleMapsLink =
-    property?.location?.lat != null && property?.location?.lng != null
+    hasCoords && property?.location?.lat != null && property?.location?.lng != null
       ? `https://www.google.com/maps/search/?api=1&query=${property.location.lat},${property.location.lng}`
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationLabel || 'Bahamas')}`
 
@@ -695,13 +703,18 @@ export function PropertyDetailsPage({ listingType }: PropertyDetailsPageProps) {
                 </div>
                 <div className="relative h-56 w-full overflow-hidden rounded-2xl border border-gray-200/50 bg-gray-100 shadow-inner lg:h-72">
                   <iframe
-                    title="Property location"
+                    title={isApproximateLocation ? 'Approximate property area' : 'Property location'}
                     src={googleMapEmbed}
                     className="h-full w-full border-0"
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
                   />
                 </div>
+                {isApproximateLocation ? (
+                  <p className="mt-3 rounded-xl border border-[#d8e8f3] bg-[#f3f9fd] px-4 py-3 text-[13px] leading-relaxed text-[#2f6f9f]">
+                    Approximate location. The owner shares the exact address when a viewing is arranged.
+                  </p>
+                ) : null}
               </div>
 
               <hr className="my-8 border-gray-100" />
@@ -899,6 +912,7 @@ export function PropertyDetailsPage({ listingType }: PropertyDetailsPageProps) {
             </div>
 
             <div className="w-full shrink-0 lg:w-[440px] border-l border-gray-100 lg:pl-10">
+              {property.owner ? <ListedByCard owner={property.owner} /> : null}
               <ContactLandlordForm
                 onScheduleClick={() => setScheduleModalOpen(true)}
                 propertyId={property._id}

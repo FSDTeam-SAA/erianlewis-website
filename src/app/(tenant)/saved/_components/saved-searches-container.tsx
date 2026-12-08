@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { ArrowLeft, BookmarkPlus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { OWNER_ROLE_LABELS, type PublicProfile } from "@/lib/publicProfiles";
+import { usePublicProfiles } from "@/lib/hooks/usePublicProfiles";
 
 interface SavedSearchItem {
   _id: string;
@@ -21,15 +23,20 @@ interface SavedSearchItem {
     bathrooms?: number | null;
     petFriendly?: boolean | null;
     amenities?: string[];
+    owner?: string;
   };
 }
 
-const getFilterSummary = (item: SavedSearchItem) => {
+const getFilterSummary = (item: SavedSearchItem, profiles: PublicProfile[] = []) => {
   const filters = item.filters || {};
   const chunks: string[] = [];
 
   if (filters.search) chunks.push(`Search: ${filters.search}`);
   if (filters.listingType) chunks.push(filters.listingType === "rent" ? "Rentals" : "Buy");
+  if (filters.owner) {
+    const owner = profiles.find((profile) => profile.slug === filters.owner);
+    chunks.push(owner ? `${OWNER_ROLE_LABELS[owner.role]}: ${owner.name}` : `Listed by: ${filters.owner}`);
+  }
   if (filters.type) {
     chunks.push(
       `Type: ${typeof filters.type === "object" ? filters.type?.name || "Selected" : filters.type}`,
@@ -71,6 +78,7 @@ const getSavedSearchHref = (item: SavedSearchItem) => {
   if (filters.bathrooms != null) params.set("bathrooms", String(filters.bathrooms));
   if (filters.petFriendly) params.set("petFriendly", "true");
   if (filters.amenities?.length) params.set("amenities", filters.amenities.join(","));
+  if (filters.owner) params.set("owner", filters.owner);
 
   const query = params.toString();
   return query ? `${basePath}?${query}` : basePath;
@@ -80,6 +88,7 @@ export default function SavedSearchesContainer() {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   const token = session?.user?.accessToken;
+  const profilesQuery = usePublicProfiles();
 
   const savedSearchesQuery = useQuery({
     queryKey: ["saved-searches", token],
@@ -247,7 +256,7 @@ export default function SavedSearchesContainer() {
                 </div>
 
                 <p className="text-sm leading-6 text-[#667085]">
-                  {getFilterSummary(item)}
+                  {getFilterSummary(item, profilesQuery.data)}
                 </p>
 
                 <div className="mt-5 flex items-center justify-between gap-3">

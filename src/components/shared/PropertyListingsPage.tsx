@@ -21,10 +21,12 @@ import { Navbar } from "@/components/shared/Navbar";
 import { CurrencySelector } from "@/components/shared/CurrencySelector";
 import { FilterPanel, type ListingFiltersState } from "@/components/shared/FilterPanel";
 import { PropertyCard, PropertyCardSkeleton, type PropertyCardProps } from "@/components/shared/PropertyCard";
+import { normalizeProperty, type RentalPropertyApiItem } from "@/lib/propertyCards";
+import { OWNER_ROLE_LABELS } from "@/lib/publicProfiles";
+import { usePublicProfiles } from "@/lib/hooks/usePublicProfiles";
 import { ScheduleViewingModal } from "@/components/shared/ScheduleViewingModal";
 import { SortDropdown, type SortOption } from "@/components/shared/SortDropdown";
 import { Skeleton } from "@/components/ui/skeleton";
-import { convertCurrencyAmount, DEFAULT_CURRENCY, formatNumberValue, normalizeCurrencyCode } from "@/lib/currency";
 import { useCurrencyPreference } from "@/lib/hooks/useCurrencyPreference";
 
 type ListingType = "rent" | "buy";
@@ -58,49 +60,8 @@ interface SavedSearchItem {
     bathrooms?: number | null;
     petFriendly?: boolean | null;
     amenities?: string[];
+    owner?: string;
   };
-}
-
-interface RentalPropertyApiItem {
-  _id: string;
-  listingType?: ListingType;
-  basicInformation?: {
-    propertyTitle?: string;
-    details?: string;
-    propertyType?: { _id?: string; name?: string } | string;
-    monthlyRent?: number;
-    preferredCurrency?: string;
-  };
-  address?: {
-    streetNumber?: string;
-    cityTown?: string;
-    island?: { _id?: string; name?: string } | string | null;
-  };
-  location?: {
-    address?: string;
-    streetNumber?: string;
-    cityTown?: string;
-    island?: { _id?: string; name?: string } | string | null;
-  };
-  propertyDetails?: {
-    bedrooms?: number;
-    bathrooms?: number;
-    squareFeet?: number;
-    lotSizeSqFt?: number;
-    parkingSpaces?: number;
-  };
-  rentalTerms?: {
-    additional?: {
-      petFriendly?: boolean;
-    };
-  };
-  amenities?: {
-    amenities?: string[];
-    parkingType?: string;
-  };
-  photos?: Array<{
-    url?: string;
-  }>;
 }
 
 interface PropertiesResponse {
@@ -122,6 +83,7 @@ const SORT_OPTIONS: SortOption[] = [
 ];
 
 const DEFAULT_FILTERS: ListingFiltersState = {
+  owner: "",
   type: "",
   island: "",
   minPrice: "",
@@ -179,6 +141,7 @@ const fetchJson = async <T,>(path: string, accessToken?: string) => {
 const getQueryValue = (params: URLSearchParams, key: string) => params.get(key)?.trim() || "";
 
 const getSearchState = (params: URLSearchParams): ListingFiltersState => ({
+  owner: getQueryValue(params, "owner"),
   type: getQueryValue(params, "type"),
   island: getQueryValue(params, "island"),
   minPrice: getQueryValue(params, "minPrice"),
@@ -190,65 +153,6 @@ const getSearchState = (params: URLSearchParams): ListingFiltersState => ({
     ? getQueryValue(params, "amenities").split(",").map((item) => item.trim()).filter(Boolean)
     : [],
 });
-
-const isVideoUrl = (url?: string) => Boolean(url && /\.(mp4|webm|ogg|mov)$/i.test(url));
-
-const buildLocationLabel = (property: RentalPropertyApiItem) => {
-  const source = property.address;
-  const city = source?.cityTown;
-  const island = typeof source?.island === "object" ? source?.island?.name : source?.island;
-  const street = source?.streetNumber;
-  return [street, city, island].filter(Boolean).join(", ") || property.location?.address || "Location not available";
-};
-
-const normalizeProperty = (
-  property: RentalPropertyApiItem,
-  selectedCurrency: string,
-  rates: Record<string, number>,
-): PropertyCardProps => {
-  const mediaUrl = property.photos?.[0]?.url || "/main-hero-banner.jpg";
-  const originalPrice = property.basicInformation?.monthlyRent || 0;
-  const originalCurrency = normalizeCurrencyCode(
-    property.basicInformation?.preferredCurrency || DEFAULT_CURRENCY,
-  );
-  const convertedPrice = convertCurrencyAmount(
-    originalPrice,
-    originalCurrency,
-    selectedCurrency,
-    rates,
-  );
-  const displayPrice = convertedPrice ?? originalPrice;
-  const currency =
-    convertedPrice === null
-      ? originalCurrency
-      : normalizeCurrencyCode(selectedCurrency);
-  const parking = property.amenities?.parkingType || "Parking not specified";
-  const amenities = property.amenities?.amenities || [];
-  const beds = property.propertyDetails?.bedrooms || 0;
-  const baths = property.propertyDetails?.bathrooms || 0;
-  const area = property.propertyDetails?.squareFeet || property.propertyDetails?.lotSizeSqFt || 0;
-
-  return {
-    id: property._id,
-    image: mediaUrl,
-    title: property.basicInformation?.propertyTitle || "Untitled property",
-    location: buildLocationLabel(property),
-    parking,
-    rating: 5.0,
-    reviewCount: 1,
-    amenities,
-    price: formatNumberValue(displayPrice),
-    currency,
-    isVideo: isVideoUrl(mediaUrl),
-    beds,
-    baths,
-    areaSqft: area,
-    listingType: property.listingType || "rent",
-    rawPrice: displayPrice,
-    basePrice: originalPrice,
-    baseCurrency: originalCurrency,
-  };
-};
 
 const sortProperties = (items: PropertyCardProps[], sort: SortOption) => {
   const next = [...items];
@@ -326,6 +230,8 @@ export function PropertyListingsPage({ listingType }: PropertyListingsPageProps)
     queryFn: () => fetchJson<{ islands: IslandOption[]; paginationInfo: unknown }>("/islands?page=1&limit=100"),
   });
 
+  const profilesQuery = usePublicProfiles();
+
   const savedSearchesQuery = useQuery({
     queryKey: ["saved-searches", token],
     queryFn: async () => {
@@ -398,6 +304,7 @@ export function PropertyListingsPage({ listingType }: PropertyListingsPageProps)
       bathrooms: normalizeNumber(currentFilters.bathrooms),
       petFriendly: currentFilters.petFriendly ? true : null,
       amenities: [...currentFilters.amenities].sort(),
+      owner: currentFilters.owner,
     };
   }, [currentFilters, listingType, searchParams]);
 
@@ -423,7 +330,8 @@ export function PropertyListingsPage({ listingType }: PropertyListingsPageProps)
           (filters.bedrooms ?? null) === currentSavedSearchFilters.bedrooms &&
           (filters.bathrooms ?? null) === currentSavedSearchFilters.bathrooms &&
           (filters.petFriendly ?? null) === currentSavedSearchFilters.petFriendly &&
-          savedAmenities.join("|") === currentSavedSearchFilters.amenities.join("|")
+          savedAmenities.join("|") === currentSavedSearchFilters.amenities.join("|") &&
+          (filters.owner || "") === currentSavedSearchFilters.owner
         );
       }) || null
     );
@@ -532,6 +440,14 @@ export function PropertyListingsPage({ listingType }: PropertyListingsPageProps)
         onRemove: () => router.push(createNextUrl({ search: null, page: 1 })),
       });
     }
+    if (currentFilters.owner) {
+      const owner = profilesQuery.data?.find((item) => item.slug === currentFilters.owner);
+      chips.push({
+        key: "owner",
+        label: owner ? `${OWNER_ROLE_LABELS[owner.role]}: ${owner.name}` : `Listed by: ${currentFilters.owner}`,
+        onRemove: () => router.push(createNextUrl({ owner: null, page: 1 })),
+      });
+    }
     if (categoryLabel) {
       chips.push({
         key: "type",
@@ -583,7 +499,7 @@ export function PropertyListingsPage({ listingType }: PropertyListingsPageProps)
     }
 
     return chips;
-  }, [categoriesQuery.data, createNextUrl, currentFilters, islandsQuery.data?.islands, router, searchParams, selectedCurrency]);
+  }, [categoriesQuery.data, createNextUrl, currentFilters, islandsQuery.data?.islands, profilesQuery.data, router, searchParams, selectedCurrency]);
 
   return (
     <main className="flex min-h-screen flex-col bg-[#f7f8fb]">
@@ -796,6 +712,7 @@ export function PropertyListingsPage({ listingType }: PropertyListingsPageProps)
         filters={currentFilters}
         categories={categoriesQuery.data || []}
         islands={islandsQuery.data?.islands || []}
+        owners={profilesQuery.data || []}
         amenities={AMENITY_OPTIONS}
         selectedCurrency={selectedCurrency}
         loading={isMetadataLoading}
