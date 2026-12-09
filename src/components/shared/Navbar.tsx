@@ -9,7 +9,6 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Bookmark,
-  LayoutDashboard,
   LogOut,
   Menu,
   Search,
@@ -35,13 +34,11 @@ const navLinks = [
   { href: '/agents', label: 'Agents' },
 ]
 
-const ownerNavLink = { href: '/list-property', label: 'List Your Property' }
-const LISTING_ALLOWED_ROLES = new Set(['LANDLORD', 'AGENCY', 'AGENT'])
-
+// Only renters (and admins) can log in. Landlords, agencies and agents have no
+// website account; the Alora team manages their profiles and listings.
 const signedInLinks = [
   { href: '/account', label: 'My Account', icon: UserCircle2 },
   { href: '/favorites', label: 'My Favorites', icon: Bookmark },
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
 ]
 
 export function Navbar({ variant = 'overlay' }: { variant?: 'overlay' | 'solid' }) {
@@ -61,10 +58,6 @@ export function Navbar({ variant = 'overlay' }: { variant?: 'overlay' | 'solid' 
   }, [variant])
 
   const token = session?.user?.accessToken
-  const ownerCtaHref = token
-    ? ownerNavLink.href
-    : `/sign-in?callbackUrl=${encodeURIComponent(ownerNavLink.href)}`
-  const sessionRole = (session?.user?.role || '').toUpperCase()
 
   const { data: profile } = useQuery<UserProfileApiResponse>({
     queryKey: ['navbar-profile'],
@@ -98,13 +91,7 @@ export function Navbar({ variant = 'overlay' }: { variant?: 'overlay' | 'solid' 
     setProfileImageError(false)
   }, [profileImage])
 
-  const profileRole = (profile?.data?.role || '').toUpperCase()
-  const resolvedRole = profileRole || sessionRole
-  const canListProperty = Boolean(token) && LISTING_ALLOWED_ROLES.has(resolvedRole)
-  const signedInMenuLinks =
-    resolvedRole === 'USER'
-      ? signedInLinks.filter(item => item.href !== '/dashboard')
-      : signedInLinks
+  const signedInMenuLinks = signedInLinks
 
   const handleLogout = async () => {
     try {
@@ -169,14 +156,6 @@ export function Navbar({ variant = 'overlay' }: { variant?: 'overlay' | 'solid' 
                 {link.label}
               </Link>
             ))}
-            {canListProperty ? (
-              <Link
-                href={ownerCtaHref}
-                className={getNavLinkClassName(ownerNavLink.href)}
-              >
-                {ownerNavLink.label}
-              </Link>
-            ) : null}
           </div>
 
           {token ? (
@@ -318,15 +297,6 @@ export function Navbar({ variant = 'overlay' }: { variant?: 'overlay' | 'solid' 
                 {link.label}
               </Link>
             ))}
-            {canListProperty ? (
-              <Link
-                href={ownerCtaHref}
-                className={getMobileNavLinkClassName(ownerNavLink.href)}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                {ownerNavLink.label}
-              </Link>
-            ) : null}
           </div>
 
           <div className="my-4 h-px bg-[#eceef2]" />

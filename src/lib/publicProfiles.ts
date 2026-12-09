@@ -13,7 +13,7 @@ export interface ListingOwner {
   agency?: { _id: string; name: string; slug: string | null } | null;
 }
 
-/** GET /profiles and GET /profiles/:slug (email, phone and pricing tier are never public). */
+/** GET /profiles and GET /profiles/:slug (email and phone are never public). */
 export interface PublicProfile {
   _id: string;
   slug: string;

@@ -24,7 +24,7 @@ import { PropertyCard, PropertyCardSkeleton, type PropertyCardProps } from "@/co
 import { normalizeProperty, type RentalPropertyApiItem } from "@/lib/propertyCards";
 import { OWNER_ROLE_LABELS } from "@/lib/publicProfiles";
 import { usePublicProfiles } from "@/lib/hooks/usePublicProfiles";
-import { ScheduleViewingModal } from "@/components/shared/ScheduleViewingModal";
+import { RequestViewingModal } from "@/components/shared/RequestViewingModal";
 import { SortDropdown, type SortOption } from "@/components/shared/SortDropdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrencyPreference } from "@/lib/hooks/useCurrencyPreference";
@@ -721,7 +721,7 @@ export function PropertyListingsPage({ listingType }: PropertyListingsPageProps)
         onClear={clearFilters}
       />
 
-      <ScheduleViewingModal
+      <RequestViewingModal
         isOpen={Boolean(scheduleViewingProperty)}
         onClose={() => setScheduleViewingProperty(null)}
         propertyId={scheduleViewingProperty?.id || ""}
