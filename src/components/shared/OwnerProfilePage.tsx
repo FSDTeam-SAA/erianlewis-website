@@ -8,7 +8,7 @@ import { Footer } from "@/components/shared/Footer";
 import { Navbar } from "@/components/shared/Navbar";
 import { OwnerAvatar } from "@/components/shared/ListedByCard";
 import { PropertyCard, PropertyCardSkeleton } from "@/components/shared/PropertyCard";
-import { ScheduleViewingModal } from "@/components/shared/ScheduleViewingModal";
+import { RequestViewingModal } from "@/components/shared/RequestViewingModal";
 import { useCurrencyPreference } from "@/lib/hooks/useCurrencyPreference";
 import { normalizeProperty, type RentalPropertyApiItem } from "@/lib/propertyCards";
 import { OWNER_ROLE_LABELS, profilePath, safeExternalUrl, type PublicProfile } from "@/lib/publicProfiles";
@@ -93,7 +93,7 @@ function ListingsSection({ slug, listingType, ownerName }: { slug: string; listi
           />
         ))}
       </div>
-      <ScheduleViewingModal
+      <RequestViewingModal
         isOpen={Boolean(scheduleFor)}
         onClose={() => setScheduleFor(null)}
         propertyId={scheduleFor?.id || ""}

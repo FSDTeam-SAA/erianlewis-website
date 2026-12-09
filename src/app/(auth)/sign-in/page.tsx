@@ -37,6 +37,10 @@ export default function SignInPage() {
             toast.info("Google sign-up cancelled.");
             router.replace("/sign-in");
         }
+        if (params.get("ownerLogin") === "disabled") {
+            toast.error("Landlord, agency and agent accounts cannot sign in. The Alora team manages these profiles. Please contact us if you need help.");
+            router.replace("/sign-in");
+        }
         if (params.get("googleError") === "1") {
             toast.error("Google sign-in failed. Please try again.");
             router.replace("/sign-in");

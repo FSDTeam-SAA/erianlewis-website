@@ -18,8 +18,8 @@ import { toast } from 'sonner'
 import { Footer } from '@/components/shared/Footer'
 import { PropertyGallery } from '@/components/shared/PropertyGallery'
 import { PropertySpecGrid } from '@/components/shared/PropertySpecGrid'
-import { ContactLandlordForm } from '@/components/shared/ContactLandlordForm'
-import { ScheduleViewingModal } from '@/components/shared/ScheduleViewingModal'
+import { PropertyContactCard } from '@/components/shared/PropertyContactCard'
+import { RequestViewingModal } from '@/components/shared/RequestViewingModal'
 import { ReviewSection } from '@/components/shared/ReviewSection'
 import { AmenityTag } from '@/components/shared/AmenityTag'
 import { ListedByCard } from '@/components/shared/ListedByCard'
@@ -235,7 +235,7 @@ export function PropertyDetailsPage({ listingType }: PropertyDetailsPageProps) {
     queryKey: ['favorite-property', params?.id, token],
     queryFn: async () => {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/favorites/${params?.id}`,
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/favorites/${params?.id}?check=1`,
         {
           method: 'GET',
           headers: {
@@ -709,7 +709,7 @@ export function PropertyDetailsPage({ listingType }: PropertyDetailsPageProps) {
                 </div>
                 {isApproximateLocation ? (
                   <p className="mt-3 rounded-xl border border-[#d8e8f3] bg-[#f3f9fd] px-4 py-3 text-[13px] leading-relaxed text-[#2f6f9f]">
-                    Approximate location. The owner shares the exact address when a viewing is arranged.
+                    Approximate location. Our team will share the exact address when your viewing is arranged.
                   </p>
                 ) : null}
               </div>
@@ -910,11 +910,9 @@ export function PropertyDetailsPage({ listingType }: PropertyDetailsPageProps) {
 
             <div className="w-full shrink-0 lg:w-[440px] border-l border-gray-100 lg:pl-10">
               {property.owner ? <ListedByCard owner={property.owner} /> : null}
-              <ContactLandlordForm
-                onScheduleClick={() => setScheduleModalOpen(true)}
+              <PropertyContactCard
+                onRequestViewing={() => setScheduleModalOpen(true)}
                 propertyId={property._id}
-                ownerEmail={property.createdBy?.email}
-                ownerPhone={property.createdBy?.phone}
                 propertyTitle={property.basicInformation?.propertyTitle}
               />
             </div>
@@ -924,7 +922,7 @@ export function PropertyDetailsPage({ listingType }: PropertyDetailsPageProps) {
 
       <Footer />
 
-      <ScheduleViewingModal
+      <RequestViewingModal
         isOpen={scheduleModalOpen}
         onClose={() => setScheduleModalOpen(false)}
         propertyId={property._id}

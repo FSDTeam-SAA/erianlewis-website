@@ -29,6 +29,12 @@ const nextConfig = {
       { source: '/register/cancelled', destination: '/sign-up', permanent: false },
       { source: '/subscription-success', destination: '/', permanent: false },
       { source: '/subscription-cancel', destination: '/', permanent: false },
+      // The owner dashboard and listing form were removed (M8): landlords, agencies and
+      // agents never sign in. Renters land on their account page instead.
+      { source: '/dashboard', destination: '/account', permanent: false },
+      { source: '/dashboard/:path*', destination: '/account', permanent: false },
+      { source: '/list-property', destination: '/', permanent: false },
+      { source: '/list-property/:path*', destination: '/', permanent: false },
     ]
   },
 }
