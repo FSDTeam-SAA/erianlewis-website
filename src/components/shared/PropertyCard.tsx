@@ -152,7 +152,7 @@ export function PropertyCard({
                         style={{ background: "linear-gradient(90.99deg, #8BCCE6 2.49%, #F6855C 99.73%)" }}
                         className="mt-4 flex h-10 w-full items-center justify-center rounded-xl text-[13px] font-semibold text-white"
                     >
-                        Schedule Viewing
+                        Request a Viewing
                     </button>
                 )}
             </div>

@@ -3,6 +3,12 @@ import CredentialsProvider from "next-auth/providers/credentials"
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
 
+// Landlords, agencies and agents never sign in (client decision, Dec 8). The API
+// refuses them too; this keeps an old owner session from looking signed in here.
+const OWNER_ROLES = ["LANDLORD", "AGENCY", "AGENT"]
+const OWNER_LOGIN_MESSAGE =
+  "Landlord, agency and agent accounts cannot sign in. The Alora team manages these profiles. Please contact us if you need help."
+
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
@@ -20,6 +26,9 @@ export const authOptions: NextAuthOptions = {
             const decoded = JSON.parse(
               Buffer.from(payload, "base64url").toString("utf8"),
             ) as { _id?: string; role?: string }
+            if (decoded.role && OWNER_ROLES.includes(decoded.role)) {
+              throw new Error(OWNER_LOGIN_MESSAGE)
+            }
 
             return {
               id: decoded._id || credentials.email || "google-user",
@@ -30,7 +39,8 @@ export const authOptions: NextAuthOptions = {
               accessToken: credentials.accessToken,
               refreshToken: credentials.refreshToken || "",
             }
-          } catch {
+          } catch (error) {
+            if (error instanceof Error && error.message === OWNER_LOGIN_MESSAGE) throw error
             throw new Error("Unable to sign in with Google")
           }
         }
@@ -76,6 +86,10 @@ export const authOptions: NextAuthOptions = {
   },
   callbacks: {
     async jwt({ token, user }) {
+      // A session from before owner login was removed: drop its API tokens.
+      if (typeof token.role === "string" && OWNER_ROLES.includes(token.role)) {
+        return { ...token, role: undefined, accessToken: undefined, refreshToken: undefined }
+      }
       if (user) {
         token.role = user.role
         token.accessToken = user.accessToken

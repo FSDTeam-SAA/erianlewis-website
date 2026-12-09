@@ -14,7 +14,8 @@ interface PendingVerificationContext {
     password?: string;
 }
 
-const getPostAuthPath = (role?: string) => (role === "USER" ? "/account" : "/dashboard");
+// Only renters have a website account area (owners never sign in).
+const getPostAuthPath = () => "/account";
 
 export default function VerifyOtpPage() {
     const router = useRouter();
@@ -64,7 +65,7 @@ export default function VerifyOtpPage() {
             }
 
             if (responseData?.accessToken) {
-                const callbackUrl = getPostAuthPath(responseData?.user?.role);
+                const callbackUrl = getPostAuthPath();
                 const result = await signIn("credentials", {
                     accessToken: responseData.accessToken,
                     refreshToken: responseData.refreshToken || "",
@@ -87,7 +88,7 @@ export default function VerifyOtpPage() {
                 (formData.email === email ? formData.password : "");
 
             if (passwordToUse) {
-                const callbackUrl = getPostAuthPath(responseData?.user?.role);
+                const callbackUrl = getPostAuthPath();
                 const result = await signIn("credentials", {
                     email,
                     password: passwordToUse,
@@ -135,7 +136,7 @@ export default function VerifyOtpPage() {
             <p className="mx-auto mb-8 max-w-[320px] text-[16px] font-normal leading-[140%] text-[#5f6368]">
                 {mode === "reset"
                     ? "Enter the 6 digit code we sent to continue resetting your password."
-                    : "Enter the 6 digit code to unlock your dashboard."}
+                    : "Enter the 6 digit code to open your account."}
             </p>
 
             <div className="space-y-4 text-left">
